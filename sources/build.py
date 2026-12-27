@@ -135,6 +135,8 @@ def flip(C,sx=None,sy=None): return [[[(sx-x if sx is not None else x),(sy-y if 
 OPEN=set("CGSceasfrtgj2356 9".replace(" ",""))
 REF=103.33;MULTI=[]
 def make(fam,style,wclass,wd,wt,k,out,slant=0):
+    # Narrow: capitals are narrowed less than lowercase, and figures and the hyphen not at all
+    kc=.875 if k<1 else 1;kd=1
     S=_st("n",wd,wt);SC=S*1.035;grow=max(0,SC-107*(1 if k==1 else .944));base=inst(wd,wt);f=TTFont(None) if 0 else __import__("copy").deepcopy(base)
     gl=f["glyf"];cm=f.getBestCmap();N={};A={}
     lc=lambda ch,dw: outline(ch,min(100,wd+dw),lcwt(min(100,wd+dw),S))
@@ -196,27 +198,27 @@ def make(fam,style,wclass,wd,wt,k,out,slant=0):
     put("a",fromPath(op(op(op(m_(ao),op(box(L_,BOT+ro,ax,bt+TH*.35+2),box(ax-ro,bt-TH*.9,ax,bt),U_),U_),top,U_),m_(ai),D_)),A[cm[ord("a")]])
     # capitals and figures
     for ch,r in CW.items():
-        C,a=capglyph(ch,r*CAP*k+grow*(.95 if ch in 'MW' else .55 if ch not in 'EFLT' else .4),SC)
+        C,a=capglyph(ch,r*CAP*(kd if ch.isdigit() else kc)+grow*(.95 if ch in 'MW' else .55 if ch not in 'EFLT' else .4),SC)
         if ch in OPEN:C=terminals(C,SC)
         put(ch,C,a)
     hb=bb(N[cm[72]]);sb=hb[0]
     put("I",[rect(sb,0,sb+SC,CAP)],2*sb+SC)
-    U=N[cm[ord("U")]];u=bb(U);uc=(u[0]+u[2])/2;J=clip(U,rect(uc,-60,u[2]+9,CAP+9));yb=max(p[1] for p in J[0] if p[1]<.3*CAP and abs(p[0]-uc)<1);ext=.415*CAP*k+grow*.5-(u[2]-uc)
-    J=union(J,[rect(uc-ext,bb(U)[1],uc+1,yb)]);sh=.05*CAP*k-(uc-ext);J=[[[x+sh,y,o] for x,y,o in c] for c in J];put("J",J,bb(J)[2]+sb)
+    U=N[cm[ord("U")]];u=bb(U);uc=(u[0]+u[2])/2;J=clip(U,rect(uc,-60,u[2]+9,CAP+9));yb=max(p[1] for p in J[0] if p[1]<.3*CAP and abs(p[0]-uc)<1);ext=.415*CAP*kc+grow*.5-(u[2]-uc)
+    J=union(J,[rect(uc-ext,bb(U)[1],uc+1,yb)]);sh=.05*CAP*kc-(uc-ext);J=[[[x+sh,y,o] for x,y,o in c] for c in J];put("J",J,bb(J)[2]+sb)
     O=N[cm[ord("O")]];o=bb(O);ow=o[2]-o[0];t=SC*1.32
     # tail: a stroke of normal weight, cut square inside the bowl and level with the baseline
     x1,y1=o[0]+ow*.60,.265*CAP;x2=o[0]+ow*.90;h=y1;dx=x2-x1;l=math.hypot(dx,h);nx,ny=h/l*SC/2,dx/l*SC/2
     ux,uy=dx/l,-h/l;far=lambda px,py:(px+ux*(py-0)/-uy,0)
     put("Q",union(O,[pg((x1-nx,y1-ny),(x1+nx,y1+ny),far(x1+nx,y1+ny),far(x1-nx,y1-ny))]),A[cm[ord("O")]])
-    C,a=capglyph("1",(lambda b:(b[2]-b[0])*K)(bb(outline("1",wd,wt)[0])),SC);put("1",C,a)
-    da=.73*CAP*k+grow*.6
+    C,a=capglyph("1",(lambda b:(b[2]-b[0])*K)(bb(outline("1",90,wt)[0])),SC);put("1",C,a)
+    da=.73*CAP*kd+grow*.6
     for ch in "0123456789":
-        n=cm[ord(ch)];b=bb(N[n]);dx=(da-(b[2]-b[0]))/2-b[0]-(0.02*CAP*k if ch=="1" else 0);N[n]=[[[x+dx,y,o] for x,y,o in c] for c in N[n]];A[n]=da
+        n=cm[ord(ch)];b=bb(N[n]);dx=(da-(b[2]-b[0]))/2-b[0]-(0.02*CAP*kd if ch=="1" else 0);N[n]=[[[x+dx,y,o] for x,y,o in c] for c in N[n]];A[n]=da
     # one dot everywhere
     pa=DOT+2*.085*CAP*k**.5;c=pa/2
     put(".",[dot(c,DOT/2)],pa);ca=.392*CAP*k+grow*.35;put(":",[dot(ca/2,DOT/2),dot(ca/2,.60*CAP)],ca)
     H=.112*CAP*((wt/500)**.45 if wt<=500 else S/REF/(1 if k==1 else .944))
-    L=.55*CAP*k;hs=.105*CAP*k;put("-",[rect(hs,.43*CAP-H/2,hs+L,.43*CAP+H/2)],L+2*hs)
+    L=.55*CAP*kd;hs=.105*CAP*kd;put("-",[rect(hs,.43*CAP-H/2,hs+L,.43*CAP+H/2)],L+2*hs)
     C,a=outline(",",wd,wt);put(",",C,a);cc=max(p[1] for p in C[0]);put(";",[C[0],dot((bb(C)[0]+bb(C)[2])/2,.60*CAP)],a)
     for n in f.getGlyphOrder():
         if n in N or gl[n].isComposite() or gl[n].numberOfContours==0:continue
@@ -274,9 +276,9 @@ def make(fam,style,wclass,wd,wt,k,out,slant=0):
         if tb in f:del f[tb]
     o=f["OS/2"];o.sCapHeight=CAP;o.sxHeight=XH;o.usWeightClass=wclass;o.usWidthClass=3 if "Narrow" in fam else 5
     nm=f["name"];nm.names=[r for r in nm.names if r.nameID in(0,13,14)];ps=fam.replace(" ","")+"-"+style;st_=style;bold="Strong" in st_;ob="Oblique" in st_;rib={(0,0):"Regular",(1,0):"Bold",(0,1):"Italic",(1,1):"Bold Italic"}[(int(bold),int(ob))]
-    med=style=="Medium";f["head"].fontRevision=1.0;f["head"].macStyle=(1 if bold else 0)|(2 if ob else 0)
+    med=style=="Medium";f["head"].fontRevision=1.1;f["head"].macStyle=(1 if bold else 0)|(2 if ob else 0)
     o.fsSelection=(o.fsSelection&~0x261)|(0x20 if bold else 0)|(0x201 if ob else 0)|(0x40 if not bold and not ob else 0)
-    for i,t in{1:f"{fam} Medium" if med else fam,2:rib,3:"1.0;"+ps,4:f"{fam} {style}",5:"Version 1.000",6:ps.replace("Strong Oblique","StrongOblique"),10:"Modified from Noto Sans under the SIL Open Font License 1.1.",16:fam,17:style}.items():nm.setName(t,i,3,1,0x409)
+    for i,t in{1:f"{fam} Medium" if med else fam,2:rib,3:"1.1;"+ps,4:f"{fam} {style}",5:"Version 1.100",6:ps.replace("Strong Oblique","StrongOblique"),10:"Modified from Noto Sans under the SIL Open Font License 1.1.",16:fam,17:style}.items():nm.setName(t,i,3,1,0x409)
     f.save(out);return S,SC
 STY=[("Regular",400,440,0),("Oblique",400,440,10),("Medium",500,500,0),("Strong",700,690,0),("Strong Oblique",700,690,10)]
 if __name__=="__main__":
